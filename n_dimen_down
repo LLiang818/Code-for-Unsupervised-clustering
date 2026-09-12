@@ -1,0 +1,413 @@
+# -*- coding: utf-8 -*-
+
+import os
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+from sklearn.manifold import TSNE
+import umap.umap_ as umap
+
+
+# ============================================================
+# 1. 参数设置
+# ============================================================
+
+INPUT_FILE = r"/data/home/fuzhongheng/LL/python/NEWTIPS/Min-Maxdate.csv"
+
+OUTPUT_DIR = r"/data/home/fuzhongheng/LL/python/NEWTIPS/Dimensionality_Reduction"
+
+# 是否随机抽样
+USE_SAMPLING = False
+
+# 最大样本数量
+# 如果数据量较小，可以设置为 None 使用全部数据
+MAX_SAMPLES = None
+
+# 随机种子
+RANDOM_STATE = 42
+
+# UMAP降维维度
+UMAP_DIMS = range(2, 51)
+
+# t-SNE参数
+TSNE_PERPLEXITY = 30
+TSNE_MAX_ITER = 1000
+
+# UMAP参数
+UMAP_N_NEIGHBORS = 15
+UMAP_MIN_DIST = 0.1
+UMAP_METRIC = "euclidean"
+
+
+# ============================================================
+# 2. 创建输出目录
+# ============================================================
+
+os.makedirs(OUTPUT_DIR, exist_ok=True)
+
+
+# ============================================================
+# 3. 读取数据
+# ============================================================
+
+print("=" * 70)
+print("读取数据")
+print("=" * 70)
+
+df = pd.read_csv(INPUT_FILE)
+
+print(f"原始数据大小: {df.shape}")
+
+
+# ============================================================
+# 4. 自动选择数值特征
+# ============================================================
+
+numeric_columns = df.select_dtypes(
+    include=[np.number]
+).columns.tolist()
+
+if len(numeric_columns) == 0:
+    raise ValueError("数据中没有找到数值型特征！")
+
+print(f"数值特征数量: {len(numeric_columns)}")
+
+X = df[numeric_columns].values.astype(np.float32)
+
+
+# ============================================================
+# 5. 删除 NaN / Inf
+# ============================================================
+
+valid_mask = np.isfinite(X).all(axis=1)
+
+if not valid_mask.all():
+    print(
+        f"发现 {np.sum(~valid_mask)} 行包含 NaN 或 Inf，将自动删除。"
+    )
+
+    df = df.loc[valid_mask].reset_index(drop=True)
+    X = X[valid_mask]
+
+
+print(f"清洗后数据大小: {X.shape}")
+
+
+# ============================================================
+# 6. 数据抽样
+# ============================================================
+
+if USE_SAMPLING and MAX_SAMPLES is not None:
+    if len(X) > MAX_SAMPLES:
+
+        rng = np.random.default_rng(RANDOM_STATE)
+
+        sample_idx = rng.choice(
+            len(X),
+            size=MAX_SAMPLES,
+            replace=False
+        )
+
+        sample_idx.sort()
+
+        df = df.iloc[sample_idx].reset_index(drop=True)
+        X = X[sample_idx]
+
+        print(f"随机抽样后数据大小: {X.shape}")
+
+    else:
+        print("数据量小于 MAX_SAMPLES，不进行抽样。")
+
+
+# ============================================================
+# 7. t-SNE降维
+# ============================================================
+
+print("\n" + "=" * 70)
+print("开始 t-SNE 降维")
+print("=" * 70)
+
+for n_components in [2, 51]:
+
+    print(f"\n正在进行 t-SNE → {n_components}D")
+
+    tsne = TSNE(
+        n_components=n_components,
+        perplexity=TSNE_PERPLEXITY,
+        max_iter=TSNE_MAX_ITER,
+        random_state=RANDOM_STATE,
+        init="pca",
+        learning_rate="auto",
+        verbose=1
+    )
+
+    X_tsne = tsne.fit_transform(X)
+
+    # --------------------------------------------------------
+    # 保存结果
+    # --------------------------------------------------------
+
+    tsne_df = pd.DataFrame(
+        X_tsne,
+        columns=[
+            f"tSNE_{i + 1}"
+            for i in range(n_components)
+        ]
+    )
+
+    # 保留原始数据中的非数值列
+    non_numeric_columns = [
+        c for c in df.columns
+        if c not in numeric_columns
+    ]
+
+    if len(non_numeric_columns) > 0:
+        result_df = pd.concat(
+            [
+                df[non_numeric_columns].reset_index(drop=True),
+                tsne_df
+            ],
+            axis=1
+        )
+    else:
+        result_df = tsne_df
+
+    output_file = os.path.join(
+        OUTPUT_DIR,
+        f"tSNE_{n_components}D.csv"
+    )
+
+    result_df.to_csv(
+        output_file,
+        index=False
+    )
+
+    print(f"结果已保存: {output_file}")
+
+    # --------------------------------------------------------
+    # 绘图
+    # --------------------------------------------------------
+
+    if n_components == 2:
+
+        plt.figure(figsize=(8, 7))
+
+        plt.scatter(
+            X_tsne[:, 0],
+            X_tsne[:, 1],
+            s=5,
+            alpha=0.6
+        )
+
+        plt.xlabel("t-SNE 1")
+        plt.ylabel("t-SNE 2")
+        plt.title("t-SNE 2D")
+
+        plt.tight_layout()
+
+        fig_file = os.path.join(
+            OUTPUT_DIR,
+            "tSNE_2D.png"
+        )
+
+        plt.savefig(
+            fig_file,
+            dpi=1200
+        )
+
+        plt.close()
+
+    elif n_components == 3:
+
+        from mpl_toolkits.mplot3d import Axes3D
+
+        fig = plt.figure(figsize=(9, 8))
+
+        ax = fig.add_subplot(
+            111,
+            projection="3d"
+        )
+
+        ax.scatter(
+            X_tsne[:, 0],
+            X_tsne[:, 1],
+            X_tsne[:, 2],
+            s=5,
+            alpha=0.6
+        )
+
+        ax.set_xlabel("t-SNE 1")
+        ax.set_ylabel("t-SNE 2")
+        ax.set_zlabel("t-SNE 3")
+
+        ax.set_title("t-SNE 3D")
+
+        plt.tight_layout()
+
+        fig_file = os.path.join(
+            OUTPUT_DIR,
+            "tSNE_3D.png"
+        )
+
+        plt.savefig(
+            fig_file,
+            dpi=300
+        )
+
+        plt.close()
+
+
+# ============================================================
+# 8. UMAP降维
+# ============================================================
+
+print("\n" + "=" * 70)
+print("开始 UMAP 降维")
+print("=" * 70)
+
+for n_components in UMAP_DIMS:
+
+    print(f"\n正在进行 UMAP → {n_components}D")
+
+    reducer = umap.UMAP(
+        n_components=n_components,
+        n_neighbors=UMAP_N_NEIGHBORS,
+        min_dist=UMAP_MIN_DIST,
+        metric=UMAP_METRIC,
+        random_state=RANDOM_STATE,
+        verbose=True
+    )
+
+    X_umap = reducer.fit_transform(X)
+
+    # --------------------------------------------------------
+    # 保存结果
+    # --------------------------------------------------------
+
+    umap_df = pd.DataFrame(
+        X_umap,
+        columns=[
+            f"UMAP_{i + 1}"
+            for i in range(n_components)
+        ]
+    )
+
+    non_numeric_columns = [
+        c for c in df.columns
+        if c not in numeric_columns
+    ]
+
+    if len(non_numeric_columns) > 0:
+
+        result_df = pd.concat(
+            [
+                df[non_numeric_columns].reset_index(drop=True),
+                umap_df
+            ],
+            axis=1
+        )
+
+    else:
+
+        result_df = umap_df
+
+    output_file = os.path.join(
+        OUTPUT_DIR,
+        f"UMAP_{n_components}D.csv"
+    )
+
+    result_df.to_csv(
+        output_file,
+        index=False
+    )
+
+    print(f"结果已保存: {output_file}")
+
+    # --------------------------------------------------------
+    # UMAP 2D绘图
+    # --------------------------------------------------------
+
+    if n_components == 2:
+
+        plt.figure(figsize=(8, 7))
+
+        plt.scatter(
+            X_umap[:, 0],
+            X_umap[:, 1],
+            s=5,
+            alpha=0.6
+        )
+
+        plt.xlabel("UMAP 1")
+        plt.ylabel("UMAP 2")
+        plt.title("UMAP 2D")
+
+        plt.tight_layout()
+
+        fig_file = os.path.join(
+            OUTPUT_DIR,
+            "UMAP_2D.png"
+        )
+
+        plt.savefig(
+            fig_file,
+            dpi=1200
+        )
+
+        plt.close()
+
+    # --------------------------------------------------------
+    # UMAP 3D绘图
+    # --------------------------------------------------------
+
+    elif n_components == 3:
+
+        from mpl_toolkits.mplot3d import Axes3D
+
+        fig = plt.figure(figsize=(9, 8))
+
+        ax = fig.add_subplot(
+            111,
+            projection="3d"
+        )
+
+        ax.scatter(
+            X_umap[:, 0],
+            X_umap[:, 1],
+            X_umap[:, 2],
+            s=5,
+            alpha=0.6
+        )
+
+        ax.set_xlabel("UMAP 1")
+        ax.set_ylabel("UMAP 2")
+        ax.set_zlabel("UMAP 3")
+
+        ax.set_title("UMAP 3D")
+
+        plt.tight_layout()
+
+        fig_file = os.path.join(
+            OUTPUT_DIR,
+            "UMAP_3D.png"
+        )
+
+        plt.savefig(
+            fig_file,
+            dpi=300
+        )
+
+        plt.close()
+
+
+# ============================================================
+# 9. 完成
+# ============================================================
+
+print("\n" + "=" * 70)
+print("全部降维完成！")
+print("=" * 70)
+
+print(f"结果保存目录:")
+print(OUTPUT_DIR)
