@@ -1,0 +1,149 @@
+================================================================================
+ENVIRONMENT AND PACKAGE VERSIONS
+Clustering / dimensionality reduction / ARI analysis code
+================================================================================
+
+1. SOFTWARE ENVIRONMENT
+--------------------------------------------------------------------------------
+Operating system : Linux (tested on Ubuntu 20.04 / 22.04)
+Python           : 3.10 (3.9 - 3.11 also supported)
+Environment      : conda or venv
+Environment name : clustering (suggested)
+
+
+2. PACKAGE VERSIONS (exact, used for the manuscript)
+--------------------------------------------------------------------------------
+Package           Version     Hard / Soft constraint
+----------------  ----------  ------------------------------------------
+numpy             1.26.4      hard: >= 1.23 and < 2.0
+pandas            2.2.2       soft: >= 1.5
+scipy             1.13.1      soft: >= 1.10
+scikit-learn      1.5.2       hard: >= 1.5 and < 1.7
+optuna            3.6.1       soft: >= 3.0
+umap-learn        0.5.6       soft: >= 0.5.3
+numba             0.59.1      hard: >= 0.56 and < 0.60
+llvmlite          0.42.0      required by numba==0.59.1
+matplotlib        3.8.4       soft: >= 3.6
+seaborn           0.13.2      soft: >= 0.12
+openpyxl          3.1.2       soft: >= 3.0
+
+
+3. MANDATORY CONSTRAINTS
+--------------------------------------------------------------------------------
+- scikit-learn >= 1.5.0
+  Reason: the code calls TSNE(max_iter=...). Earlier versions only
+  accept the keyword n_iter and will raise
+  "unexpected keyword argument 'max_iter'".
+
+- numpy < 2.0
+  Reason: numba 0.59.x and umap-learn 0.5.x are not compatible with
+  numpy 2.x. Use numpy 1.26.4 with numba 0.59.1 and llvmlite 0.42.0,
+  OR upgrade to numba >= 0.60 and llvmlite >= 0.43 if you need numpy 2.x.
+
+
+4. REQUIRED PACKAGE ROLES
+--------------------------------------------------------------------------------
+numpy           numerical arrays, RNG (default_rng)
+pandas          CSV / Excel I/O
+scipy           hierarchical reordering of ARI matrix
+                (linkage, leaves_list, squareform)
+scikit-learn    DBSCAN, OPTICS, KMeans, Birch, TSNE,
+                silhouette_score, davies_bouldin_score,
+                calinski_harabasz_score, adjusted_rand_score,
+                trustworthiness
+optuna          Bayesian optimization (TPESampler)
+umap-learn      UMAP dimensionality reduction (import umap.umap_)
+numba           JIT backend required by umap-learn
+matplotlib      sensitivity curves and heatmaps
+seaborn         ARI heatmap
+openpyxl        writing .xlsx files via pandas.to_excel
+
+
+5. INSTALLATION
+--------------------------------------------------------------------------------
+Option A: conda (recommended)
+    conda create -n clustering python=3.10 pip -y
+    conda activate clustering
+    pip install -r environment/requirements-lock.txt
+
+Option B: venv + pip
+    python3.10 -m venv .venv
+    source .venv/bin/activate
+    pip install --upgrade pip
+    pip install -r environment/requirements-lock.txt
+
+
+6. requirements-lock.txt CONTENT
+--------------------------------------------------------------------------------
+numpy==1.26.4
+pandas==2.2.2
+scipy==1.13.1
+scikit-learn==1.5.2
+optuna==3.6.1
+umap-learn==0.5.6
+numba==0.59.1
+llvmlite==0.42.0
+matplotlib==3.8.4
+seaborn==0.13.2
+openpyxl==3.1.2
+
+
+7. VERIFICATION (all must print OK / True)
+--------------------------------------------------------------------------------
+python -c "import numpy,pandas,scipy,sklearn,optuna,umap,numba,matplotlib,seaborn,openpyxl; print('imports OK')"
+
+python -c "import inspect,sklearn; from sklearn.manifold import TSNE; print('sklearn',sklearn.__version__,'| TSNE max_iter:', 'max_iter' in inspect.signature(TSNE.__init__).parameters)"
+
+python -c "from sklearn.cluster import KMeans,DBSCAN,Birch,OPTICS; print('clustering OK')"
+
+python -c "from sklearn.metrics import silhouette_score,davies_bouldin_score,calinski_harabasz_score,adjusted_rand_score; print('metrics OK')"
+
+python -c "from sklearn.manifold import trustworthiness; print('trustworthiness OK')"
+
+python -c "from scipy.cluster.hierarchy import linkage,leaves_list; from scipy.spatial.distance import squareform; print('scipy hierarchy OK')"
+
+python -c "import umap.umap_ as umap; print('umap OK')"
+
+python -c "from optuna.samplers import TPESampler; print('optuna TPE OK')"
+
+Expected output:
+    imports OK
+    sklearn 1.5.2 | TSNE max_iter: True
+    clustering OK
+    metrics OK
+    trustworthiness OK
+    scipy hierarchy OK
+    umap OK
+    optuna TPE OK
+
+
+8. TROUBLESHOOTING
+--------------------------------------------------------------------------------
+Symptom: TSNE() got an unexpected keyword argument 'max_iter'
+Fix    : pip install -U "scikit-learn>=1.5,<1.7"
+         or replace max_iter with n_iter (older sklearn only)
+
+Symptom: numba / llvmlite import error with numpy 2.x
+Fix    : pip install numpy==1.26.4 numba==0.59.1 llvmlite==0.42.0
+
+Symptom: ModuleNotFoundError: No module named 'umap'
+Fix    : pip install umap-learn==0.5.6
+
+Symptom: ModuleNotFoundError: No module named 'openpyxl'
+Fix    : pip install openpyxl==3.1.2
+
+Symptom: optuna TPE import error
+Fix    : pip install "optuna>=3.0"
+
+
+9. NOTES
+--------------------------------------------------------------------------------
+- The environment named "unimol" (if present) is NOT required by these
+  scripts. Any environment satisfying Section 2 / Section 3 works.
+- All random seeds used in the manuscript are recorded in configs/
+  and in reproducibility/run_manifest.json.
+
+
+================================================================================
+End of environment specification
+================================================================================
