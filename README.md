@@ -1,3 +1,4 @@
-# Code-for-IGA-POLLM
-This code supports a comparison of three prompt strategies for information extraction across different large language models. You can switch between models and target literature sets at will.
-The main program for running the code is manual_main.py. The API key is stored in the env file and can be modified.
+# Code-for-Cu-Corrosion-Inhibitor-Discovery  
+This repository contains the codes and supporting datasets for the study of copper corrosion inhibitor screening and design. The workflow integrates literature mining using large language models (LLMs), quantum chemical descriptor generation, molecular dimensionality reduction and clustering, candidate selection, and electrochemical data analysis.
+The repository provides the structured inhibitor database, molecular descriptor datasets, data preprocessing procedures, clustering configurations, computational environment specifications, and scripts for data analysis and figure generation.
+The main scripts and corresponding instructions are provided in the respective directories. Please refer to the README files f
