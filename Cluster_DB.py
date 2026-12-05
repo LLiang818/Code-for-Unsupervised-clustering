@@ -1,9 +1,5 @@
 # -*- coding: utf-8 -*-
-"""
-单数据集 + 人工参数 + 可选多种聚类算法
-只输出：每个算法的聚类标签 + Silhouette / DBI / CHI
-通过 ALGORITHMS_TO_RUN 控制跑哪些算法，其余算法无需注释任何代码。
-"""
+
 
 import os
 import re
