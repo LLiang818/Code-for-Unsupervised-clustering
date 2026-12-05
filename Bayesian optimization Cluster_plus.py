@@ -1,10 +1,4 @@
 # -*- coding: utf-8 -*-
-"""
-Bayesian optimization with rank-based evaluation (full data, no Spectral).
-- BIRCH: 不指定簇数量
-- KMeans: 簇数范围 500–5000
-只输出排名和数值 CSV，不生成图片。
-"""
 
 import os
 import re
