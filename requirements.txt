@@ -1,8 +1,5 @@
-requests
-pdfplumber
-pandas
-tqdm
-python-dotenv
-matplotlib
-numpy
-openpyxl
+The codes were developed and tested on Linux (Ubuntu 20.04/22.04) using Python 3.10. The computational environment includes NumPy 1.26.4, Pandas 2.2.2, SciPy 1.13.1, Scikit-learn 1.5.2, Optuna 3.6.1, UMAP-learn 0.5.6, Numba 0.59.1, llvmlite 0.42.0, Matplotlib 3.8.4, Seaborn 0.13.2, and Openpyxl 3.1.2. 
+
+These packages were used for data processing, dimensionality reduction, clustering, parameter optimization, ARI analysis, and visualization. 
+
+The complete package requirements are provided in the `requirements-lock.txt` file to facilitate environment configuration and reproducibility.
